@@ -185,6 +185,23 @@ impl DownloadActor {
                     }
                     Event::SyncIterationError(e) => {
                         self.db.status.update(|status| status.set_download_error(e));
+
+                        // The core extension stops reporting status updates once the stream
+                        // has died, so the last connected/connecting flags it reported are
+                        // stale now. Resolve the offline state to reflect the disconnect.
+                        let res = async {
+                            let writer = self.db.writer().await?;
+                            self.db
+                                .status
+                                .update(|s| s.resolve_offline_state(writer.sqlite_connection()))?;
+
+                            Ok::<(), PowerSyncError>(())
+                        }
+                        .await;
+                        if let Err(e) = res {
+                            warn!("Could not resolve offline sync state: {e}")
+                        }
+
                         let db = self.db.clone();
                         self.state = DownloadActorState::WaitingForReconnect {
                             timeout: async move { db.sync_iteration_delay().await }.boxed(),
