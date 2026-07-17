@@ -44,6 +44,8 @@ impl SyncStreamTest {
 
     fn connect_options(&self, configure: impl FnOnce(&mut SyncOptions)) {
         let mut options = SyncOptions::new(TestConnector);
+        // The test environment's timer panics on use, tests must opt out of time-based behavior.
+        options.with_stream_timeout(None);
         configure(&mut options);
 
         self.run(self.db.connect(options))
@@ -392,6 +394,7 @@ fn upload_retry() {
         completed_second: event.clone(),
     });
     options.with_retry_delay(Duration::ZERO); // We can't use timers in tests
+    options.with_stream_timeout(None);
     sync.run(sync.db.connect(options));
 
     sync.run(async {
