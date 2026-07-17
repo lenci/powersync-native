@@ -97,6 +97,10 @@ pub(crate) enum RawPowerSyncError {
     JsonConversion { inner: serde_json::Error },
     #[error("Error decoding stream from sync service: {desc}")]
     SyncServiceResponseParsing { desc: &'static str },
+    /// No message was received on an established sync stream for too long, meaning that the
+    /// connection has likely died without the transport reporting an error.
+    #[error("Timed out while waiting for messages on the sync stream")]
+    SyncStreamTimeout,
     /// Used when a backend connector returns an invalid URI as a service URL.
     #[error("Invalid PowerSync endpoint: {inner}")]
     InvalidPowerSyncEndpoint { inner: url::ParseError },

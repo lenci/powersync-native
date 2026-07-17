@@ -32,6 +32,8 @@ impl SyncStreamTest {
 
     fn connect_options(&self, configure: impl FnOnce(&mut SyncOptions)) {
         let mut options = SyncOptions::new(TestConnector);
+        // The test environment's timer panics on use, tests must opt out of time-based behavior.
+        options.with_stream_timeout(None);
         configure(&mut options);
 
         self.run(self.db.connect(options))

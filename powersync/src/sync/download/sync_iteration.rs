@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use futures_lite::{StreamExt, future, stream::Boxed as BoxedStream};
 use log::{debug, info, trace, warn};
@@ -13,7 +14,7 @@ use crate::schema::SchemaOrCustom;
 use crate::{
     SyncOptions,
     db::internal::InnerPowerSyncState,
-    error::PowerSyncError,
+    error::{PowerSyncError, RawPowerSyncError},
     sync::{
         download::http::sync_stream,
         instruction::{CloseSyncStream, Instruction, LogSeverity},
@@ -45,7 +46,7 @@ impl DownloadClient {
                 Some(stream) => {
                     future::or(
                         Self::receive_command(&self.receive_commands),
-                        Self::receive_on_stream(stream),
+                        Self::receive_on_stream(&self.db, options.stream_timeout, stream),
                     )
                     .await
                 }
@@ -122,12 +123,27 @@ impl DownloadClient {
     }
 
     async fn receive_on_stream(
+        db: &InnerPowerSyncState,
+        timeout: Option<Duration>,
         stream: &mut BoxedStream<Result<DownloadEvent, PowerSyncError>>,
     ) -> Result<DownloadEvent, PowerSyncError> {
-        Ok(stream
-            .try_next()
-            .await?
-            .unwrap_or(DownloadEvent::ResponseStreamEnd))
+        let next_event = async {
+            Ok(stream
+                .try_next()
+                .await?
+                .unwrap_or(DownloadEvent::ResponseStreamEnd))
+        };
+        let timed_out = async {
+            match timeout {
+                Some(timeout) => {
+                    db.env.timer.delay_once(timeout).await;
+                    Err(RawPowerSyncError::SyncStreamTimeout.into())
+                }
+                None => future::pending().await,
+            }
+        };
+
+        future::or(next_event, timed_out).await
     }
 }
 
