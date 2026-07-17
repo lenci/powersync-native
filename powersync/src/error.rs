@@ -19,6 +19,17 @@ pub struct PowerSyncError {
 }
 
 impl PowerSyncError {
+    /// Wraps an error raised by application code invoked by the SDK, e.g. a [BackendConnector]
+    /// implementation.
+    ///
+    /// [BackendConnector]: crate::BackendConnector
+    pub fn from_connector(error: impl Into<Box<dyn Error + Send + Sync>>) -> Self {
+        RawPowerSyncError::Connector {
+            inner: error.into(),
+        }
+        .into()
+    }
+
     pub(crate) fn argument_error(desc: impl Into<Cow<'static, str>>) -> Self {
         RawPowerSyncError::ArgumentError { desc: desc.into() }.into()
     }
@@ -105,4 +116,10 @@ pub(crate) enum RawPowerSyncError {
     InvalidCredentials,
     #[error("Unexpected HTTP status code from PowerSync service: {code}")]
     UnexpectedStatusCode { code: u16 },
+    /// An error raised by application code invoked by the SDK, e.g. a [BackendConnector]
+    /// implementation.
+    ///
+    /// [BackendConnector]: crate::BackendConnector
+    #[error("Connector error: {inner}")]
+    Connector { inner: Box<dyn Error + Send + Sync> },
 }
