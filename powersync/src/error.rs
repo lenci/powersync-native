@@ -26,6 +26,15 @@ impl PowerSyncError {
         .into()
     }
 
+    /// Wrap any error as a PowerSync error to indicate an error in a
+    /// [crate::BackendConnector::fetch_credentials] implementation.
+    pub fn credentials_error(inner: impl Error + Send + Sync + 'static) -> Self {
+        RawPowerSyncError::CredentialsError {
+            source: Box::new(inner),
+        }
+        .into()
+    }
+
     pub(crate) fn argument_error(desc: impl Into<Cow<'static, str>>) -> Self {
         RawPowerSyncError::ArgumentError { desc: desc.into() }.into()
     }
@@ -119,6 +128,11 @@ pub(crate) enum RawPowerSyncError {
     UnexpectedStatusCode { code: u16 },
     #[error("Error in upload_data: {source}")]
     UploadError {
+        #[source]
+        source: Box<dyn Error + Send + Sync>,
+    },
+    #[error("Error in fetch_credentials: {source}")]
+    CredentialsError {
         #[source]
         source: Box<dyn Error + Send + Sync>,
     },
