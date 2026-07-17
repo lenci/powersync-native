@@ -11,6 +11,9 @@ pub struct SyncOptions {
     pub(crate) include_default_streams: bool,
     /// The retry delay between sync iterations on errors.
     pub(crate) retry_delay: Duration,
+    /// How long to wait for the next message on an established sync stream before treating the
+    /// connection as dead, or [None] to wait indefinitely.
+    pub(crate) stream_timeout: Option<Duration>,
 }
 
 impl SyncOptions {
@@ -20,6 +23,7 @@ impl SyncOptions {
             connector: Arc::new(connector),
             include_default_streams: true,
             retry_delay: Duration::from_secs(5),
+            stream_timeout: Some(Duration::from_secs(60)),
         }
     }
 
@@ -33,5 +37,17 @@ impl SyncOptions {
     /// Configures the delay after a failed sync iteration (the default is 5 seconds).
     pub fn with_retry_delay(&mut self, delay: Duration) {
         self.retry_delay = delay;
+    }
+
+    /// Configures how long to wait for the next message on an established sync stream before
+    /// treating the connection as dead, or [None] to wait indefinitely (the default is 60
+    /// seconds).
+    ///
+    /// The PowerSync service sends keepalive lines on an interval much shorter than this, so an
+    /// idle stream means the connection has likely died (e.g. after a network change) without the
+    /// transport reporting an error. This mirrors the socket-level read timeouts used by the
+    /// other PowerSync SDKs.
+    pub fn with_stream_timeout(&mut self, timeout: Option<Duration>) {
+        self.stream_timeout = timeout;
     }
 }
