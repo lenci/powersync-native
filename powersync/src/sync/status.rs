@@ -188,7 +188,6 @@ impl SyncStatusData {
     }
 
     pub(crate) fn set_download_error(&mut self, e: PowerSyncError) {
-        // TODO: Reset to offline sync state?
         self.download_error = Some(e);
     }
 
