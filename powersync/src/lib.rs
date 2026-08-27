@@ -15,6 +15,7 @@ pub use sync::connector::{BackendConnector, PowerSyncCredentials};
 pub use sync::options::SyncOptions;
 pub use sync::status::SyncStatusData;
 pub use sync::stream_priority::StreamPriority;
+pub use sync::streams::StreamDescription;
 pub mod error;
 pub mod http;
 
